@@ -1,4 +1,4 @@
-# Hackaura
+# Medora-Vahin
 
 A healthcare management web application with a Node.js/Express backend, a FastAPI-powered AI assistant service, and a static frontend. The project supports patient records, symptom tracking, referrals, hospital management, chat, alerts, and AI-powered medical analysis.
 
