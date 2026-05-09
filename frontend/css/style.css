@@ -886,6 +886,103 @@ body.patient-vault-page {
   cursor: pointer;
 }
 
+/* PDF Download button overrides */
+.patient-vault-pdf-btn {
+  background: linear-gradient(135deg, #f6ab0f 0%, #ef9b00 100%);
+  color: #fffdf6;
+  border: none;
+  box-shadow: 0 10px 28px rgba(239, 155, 0, 0.28);
+  padding: 16px 28px;
+  font-size: 15px;
+  position: relative;
+  overflow: hidden;
+}
+
+.patient-vault-pdf-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.patient-vault-pdf-btn:hover {
+  background: linear-gradient(135deg, #f8b820 0%, #e88f00 100%);
+  box-shadow: 0 14px 36px rgba(239, 155, 0, 0.42);
+  transform: translateY(-2px);
+}
+
+.patient-vault-pdf-btn:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.patient-vault-pdf-btn i {
+  font-size: 20px;
+}
+
+.pdf-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Spinner inside button */
+.pdf-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pdfSpin 0.75s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes pdfSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* AI Summary section inside PDF modal preview (optional) */
+.pdf-preview-toast {
+  position: fixed;
+  bottom: 90px;
+  right: 24px;
+  max-width: 340px;
+  background: #fff8e8;
+  border: 1.5px solid #f6ab0f;
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 20px 40px rgba(71, 54, 21, 0.14);
+  z-index: 3000;
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pdf-preview-toast.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.pdf-preview-toast-title {
+  font-family: 'Sora', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: #c67600;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-preview-toast-body {
+  font-size: 13px;
+  color: #59514a;
+  line-height: 1.6;
+}
+
 .patient-vault-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1145,6 +1242,10 @@ body.doctor-dashboard-page {
   padding: 34px 26px 28px;
   background: #fbfaf8;
   border-right: 1px solid rgba(24, 18, 12, 0.08);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .doctor-brand {

@@ -15,7 +15,7 @@ exports.sendOtp = async (req, res) => {
     expiresAt: expires,
   });
 
-  await sendSMS(phone, `Your Arogya OTP is ${otp}`);
+  await sendSMS(phone, `Your Medora OTP is ${otp}`);
 
   res.json({ message: "OTP sent" });
 };

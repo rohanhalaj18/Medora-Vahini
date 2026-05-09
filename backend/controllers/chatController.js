@@ -52,7 +52,7 @@ exports.chat = async (req, res) => {
   } catch (error) {
     console.error("Chat error:", error.message);
     res.status(500).json({
-      reply: "⚠ ArogyaBot is currently unavailable. Ensure the AI service is running on port 8000.",
+      reply: "⚠ MedoraBot is currently unavailable. Ensure the AI service is running on port 8000.",
     });
   }
 };

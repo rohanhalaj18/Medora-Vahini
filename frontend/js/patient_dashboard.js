@@ -130,6 +130,11 @@ function renderPatientVault(data, user) {
   renderConsultations(symptoms, referrals);
   renderQrCode(patientId);
   loadPatientMap();
+
+  // Cache full data for PDF download
+  if (typeof cachePdfData === "function") {
+    cachePdfData({ patient, symptoms, referrals, reports: data.reports || [] });
+  }
 }
 
 function renderQrCode(patientId) {
@@ -138,8 +143,10 @@ function renderQrCode(patientId) {
 
   qrContainer.innerHTML = ""; // Clear previous
 
-  // Build absolute URL so QR is scannable from any device  
-  const baseUrl = window.location.origin + window.location.pathname.replace('patient_dashboard.html', '');
+  // Build absolute URL so QR is scannable from any device
+  const baseUrl =
+    window.location.origin +
+    window.location.pathname.replace("patient_dashboard.html", "");
   const qrData = `${baseUrl}patient_detail.html?id=${encodeURIComponent(patientId)}`;
 
   new QRCode(qrContainer, {
@@ -164,7 +171,7 @@ function downloadQrCode(patientId) {
     const imageUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = imageUrl;
-    link.download = `arogya-qr-${patientId}.png`;
+    link.download = `medora-qr-${patientId}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -174,7 +181,7 @@ function downloadQrCode(patientId) {
     if (img) {
       const link = document.createElement("a");
       link.href = img.src;
-      link.download = `arogya-qr-${patientId}.png`;
+      link.download = `medora-qr-${patientId}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -282,66 +289,93 @@ function setText(id, value) {
 let patientMap = null;
 
 function loadPatientMap() {
-  const listEl = document.getElementById('patient-hospital-list');
+  const listEl = document.getElementById("patient-hospital-list");
   if (!listEl) return;
   if (!navigator.geolocation) {
-    listEl.innerHTML = '<p style="color:#c67600">Geolocation not supported.</p>';
+    listEl.innerHTML =
+      '<p style="color:#c67600">Geolocation not supported.</p>';
     return;
   }
 
   listEl.innerHTML = '<p style="color:#9c938b;">Locating you...</p>';
 
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
 
-    // Init or reset map
-    if (!patientMap) {
-      patientMap = L.map('patient-map').setView([lat, lng], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(patientMap);
-    } else {
-      patientMap.setView([lat, lng], 13);
-    }
-
-    // User dot
-    L.circleMarker([lat, lng], {
-      radius: 8, fillColor: '#ef9b00', color: '#fff', weight: 2, fillOpacity: 1
-    }).addTo(patientMap).bindPopup('<b>You are here</b>').openPopup();
-
-    try {
-      const hospitals = await apiRequest(`/hospitals/nearby?lat=${lat}&lng=${lng}`);
-      listEl.innerHTML = '';
-
-      if (!hospitals || hospitals.length === 0) {
-        listEl.innerHTML = '<p style="color:#9c938b;">No hospitals found nearby.</p>';
-        return;
+      // Init or reset map
+      if (!patientMap) {
+        patientMap = L.map("patient-map").setView([lat, lng], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap contributors",
+          maxZoom: 19,
+        }).addTo(patientMap);
+      } else {
+        patientMap.setView([lat, lng], 13);
       }
 
-      hospitals.forEach(h => {
-        // Map marker
-        const marker = L.marker([h.latitude, h.longitude]).addTo(patientMap);
-        marker.bindPopup(`<b>${h.name}</b><br>${(h.specialties || []).join(', ')}<br>${h.distance.toFixed(1)} km away`);
+      // User dot
+      L.circleMarker([lat, lng], {
+        radius: 8,
+        fillColor: "#ef9b00",
+        color: "#fff",
+        weight: 2,
+        fillOpacity: 1,
+      })
+        .addTo(patientMap)
+        .bindPopup("<b>You are here</b>")
+        .openPopup();
 
-        // Sidebar item
-        const item = document.createElement('div');
-        item.style.cssText = 'background: #fdf8ee; padding: 14px; border-radius: 14px; border: 1px solid rgba(238,152,0,0.15); cursor: pointer; transition: all 0.2s;';
-        item.innerHTML = `
+      try {
+        const hospitals = await apiRequest(
+          `/hospitals/nearby?lat=${lat}&lng=${lng}`,
+        );
+        listEl.innerHTML = "";
+
+        if (!hospitals || hospitals.length === 0) {
+          listEl.innerHTML =
+            '<p style="color:#9c938b;">No hospitals found nearby.</p>';
+          return;
+        }
+
+        hospitals.forEach((h) => {
+          // Map marker
+          const marker = L.marker([h.latitude, h.longitude]).addTo(patientMap);
+          marker.bindPopup(
+            `<b>${h.name}</b><br>${(h.specialties || []).join(", ")}<br>${h.distance.toFixed(1)} km away`,
+          );
+
+          // Sidebar item
+          const item = document.createElement("div");
+          item.style.cssText =
+            "background: #fdf8ee; padding: 14px; border-radius: 14px; border: 1px solid rgba(238,152,0,0.15); cursor: pointer; transition: all 0.2s;";
+          item.innerHTML = `
           <div style="font-weight: 700; color: #1d1915; margin-bottom: 4px;">${h.name}</div>
           <div style="color: #ee9800; font-size: 13px; margin-bottom: 6px;"><i class="ri-route-line"></i> ${h.distance.toFixed(2)} km away</div>
-          <div style="color: #9c938b; font-size: 12px;">${(h.specialties || ['General']).join(', ')}</div>
+          <div style="color: #9c938b; font-size: 12px;">${(h.specialties || ["General"]).join(", ")}</div>
         `;
-        item.onclick = () => { patientMap.flyTo([h.latitude, h.longitude], 16); marker.openPopup(); };
-        item.onmouseover = () => { item.style.background = '#fef3d8'; };
-        item.onmouseout = () => { item.style.background = '#fdf8ee'; };
-        listEl.appendChild(item);
-      });
-    } catch (err) {
-      listEl.innerHTML = '<p style="color:#c67600">Could not load hospitals.</p>';
-    }
-  }, () => {
-    if (listEl) listEl.innerHTML = '<p style="color:#9c938b;">Location access denied. Cannot show nearby hospitals.</p>';
-  });
+          item.onclick = () => {
+            patientMap.flyTo([h.latitude, h.longitude], 16);
+            marker.openPopup();
+          };
+          item.onmouseover = () => {
+            item.style.background = "#fef3d8";
+          };
+          item.onmouseout = () => {
+            item.style.background = "#fdf8ee";
+          };
+          listEl.appendChild(item);
+        });
+      } catch (err) {
+        listEl.innerHTML =
+          '<p style="color:#c67600">Could not load hospitals.</p>';
+      }
+    },
+    () => {
+      if (listEl)
+        listEl.innerHTML =
+          '<p style="color:#9c938b;">Location access denied. Cannot show nearby hospitals.</p>';
+    },
+  );
 }

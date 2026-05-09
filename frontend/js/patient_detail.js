@@ -187,16 +187,36 @@ async function uploadReport(e) {
   const repType = document.getElementById('rep-type').value;
   const notes = document.getElementById('rep-notes').value;
   const fileInput = document.getElementById('rep-file');
+  const fileToUpload = fileInput.files.length > 0 ? fileInput.files[0] : null;
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.textContent = 'Uploading...';
+  btn.disabled = true;
+
+  if (!navigator.onLine) {
+    try {
+      if (window.saveUploadOffline) {
+        await window.saveUploadOffline(patientId, repType, notes, fileToUpload);
+        showToast('Offline mode: Document saved locally. Will sync when online.');
+      } else {
+        showToast('Offline save not ready', 'error');
+      }
+      closeModal('reportModal');
+      e.target.reset();
+    } catch (err) {
+      showToast('Failed to save offline document', 'error');
+    } finally {
+      btn.textContent = 'Upload Document';
+      btn.disabled = false;
+    }
+    return;
+  }
 
   const formData = new FormData();
   formData.append('patient_id', patientId);
   formData.append('report_type', repType);
   formData.append('notes', notes);
-  if (fileInput.files.length > 0) formData.append('file', fileInput.files[0]);
-
-  const btn = e.target.querySelector('button[type="submit"]');
-  btn.textContent = 'Uploading...';
-  btn.disabled = true;
+  if (fileToUpload) formData.append('file', fileToUpload);
 
   try {
     await apiRequest('/reports', 'POST', formData, true);

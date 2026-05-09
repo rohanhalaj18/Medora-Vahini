@@ -59,12 +59,12 @@ exports.sharePatientRecord = async (req, res) => {
     <body>
       <div class="wrapper">
         <div class="header">
-          <h1>Arogya-Vahini</h1>
+          <h1>Medora-Vahini</h1>
           <p>Secure Medical Record Transmission</p>
         </div>
         <div class="content">
           <p style="margin-top:0;"><strong>Patient:</strong> ${patient.name} (${patient.gender}, ${patient.age})</p>
-          <p><strong>Arogya ID:</strong> ${patient.patient_id}</p>
+          <p><strong>Medora ID:</strong> ${patient.patient_id}</p>
           
           <div class="ai-box">
             <h2>✨ AI Clinical Summary</h2>
@@ -103,12 +103,12 @@ exports.sharePatientRecord = async (req, res) => {
           </table>
           
           <p style="font-size: 13px; color: #9c938b; line-height: 1.6;">
-            This document was generated and transmitted securely via the Arogya-Vahini Healthcare Platform. 
+            This document was generated and transmitted securely via the Medora-Vahini Healthcare Platform. 
             <strong>Confidentiality Notice:</strong> This email contains protected health information.
           </p>
         </div>
         <div class="footer">
-          &copy; 2026 Arogya-Vahini Digital Health Infrastructure <br>
+          &copy; 2026 Medora-Vahini Digital Health Infrastructure <br>
           <em>Empowering healthcare through clinical intelligence.</em>
         </div>
       </div>

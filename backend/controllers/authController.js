@@ -37,7 +37,7 @@ exports.register = async (req, res) => {
       expiresAt: expires,
     });
 
-    await sendEmail(email, "Arogya OTP Verification", `Your OTP is ${otp}`);
+    await sendEmail(email, "Medora OTP Verification", `Your OTP is ${otp}`);
 
     res.json({ message: "OTP sent to email" });
   } catch (error) {
@@ -83,25 +83,35 @@ exports.verifyOtp = async (req, res) => {
 
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-  const user = await User.findOne({ email });
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
 
-  if (!user) {
-    return res.status(400).json({ message: "User not found" });
+    const user = await User.findOne({ email: email.trim().toLowerCase() })
+      || await User.findOne({ email: email.trim() });
+
+    if (!user) {
+      return res.status(400).json({ message: "User not found. Please check your email or contact your doctor." });
+    }
+
+    const match = await bcrypt.compare(password, user.password);
+
+    if (!match) {
+      return res.status(400).json({ message: "Wrong password. The default password is Password123" });
+    }
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" },
+    );
+
+    res.json({ token, user });
+  } catch (error) {
+    console.error("Login error:", error);
+    res.status(500).json({ message: "Server error during login. Please try again." });
   }
-
-  const match = await bcrypt.compare(password, user.password);
-
-  if (!match) {
-    return res.status(400).json({ message: "Wrong password" });
-  }
-
-  const token = jwt.sign(
-    { id: user._id, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" },
-  );
-
-  res.json({ token, user });
 };

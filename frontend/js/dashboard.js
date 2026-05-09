@@ -330,123 +330,211 @@ function setText(id, value) {
   }
 }
 
-/* ─────────── QR Scanner ─────────── */
-let html5QrcodeScanner = null;
-let qrMode = 'camera'; // 'camera' | 'upload'
+/* ══════════════════════════════════════════════════════════════
+   QR SCANNER  — uses native getUserMedia + jsQR library
+   Works on http://localhost (no HTTPS requirement)
+══════════════════════════════════════════════════════════════ */
+let _qrStream       = null;   // active MediaStream
+let _qrScanLoop     = null;   // requestAnimationFrame id
+let _qrMode         = 'camera';
+let _qrCameras      = [];     // list of video devices
 
+/* ── Open modal ── */
 function openQrScanner() {
   const modal = document.getElementById('qr-scanner-modal');
-  if (!modal) return;
-  modal.classList.add('active');
-  startCameraScanner();
-
-  // Tab buttons
-  const btnCamera = document.getElementById('btn-scan-camera');
-  const btnUpload = document.getElementById('btn-upload-qr');
-  const uploadContainer = document.getElementById('qr-upload-container');
-  const readerContainer = document.getElementById('qr-reader');
-  const uploadFileInput = document.getElementById('qr-upload-file');
-
-  if (btnCamera) {
-    btnCamera.onclick = () => {
-      qrMode = 'camera';
-      btnCamera.style.background = 'var(--primary, #f6ab0f)';
-      btnCamera.style.color = '#1b1714';
-      if (btnUpload) { btnUpload.style.background = ''; btnUpload.style.color = ''; }
-      if (uploadContainer) uploadContainer.style.display = 'none';
-      if (readerContainer) readerContainer.style.display = '';
-      startCameraScanner();
-    };
-  }
-
-  if (btnUpload) {
-    btnUpload.onclick = () => {
-      qrMode = 'upload';
-      btnUpload.style.background = 'var(--primary, #f6ab0f)';
-      btnUpload.style.color = '#1b1714';
-      if (btnCamera) { btnCamera.style.background = ''; btnCamera.style.color = ''; }
-      stopCameraScanner();
-      if (readerContainer) readerContainer.style.display = 'none';
-      if (uploadContainer) uploadContainer.style.display = '';
-    };
-  }
-
-  if (uploadFileInput) {
-    uploadFileInput.onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          canvas.getContext('2d').drawImage(img, 0, 0);
-          // Use html5-qrcode to scan the image file
-          if (window.Html5Qrcode) {
-            const qrCodeReader = new Html5Qrcode('_qr_upload_tmp_canvas');
-            Html5Qrcode.scanFile(file, true)
-              .then(onQrScanSuccess)
-              .catch(() => { alert('Could not read QR code from image. Please try a clearer image.'); });
-          }
-        };
-        img.src = evt.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-  }
+  if (modal) modal.classList.add('active');
+  switchQrTab('camera');
 }
 
-function startCameraScanner() {
-  stopCameraScanner();
-  if (!window.Html5QrcodeScanner) return;
-
-  html5QrcodeScanner = new Html5QrcodeScanner(
-    'qr-reader',
-    { fps: 10, qrbox: { width: 260, height: 260 }, rememberLastUsedCamera: true },
-    false
-  );
-  html5QrcodeScanner.render(onQrScanSuccess, onQrScanError);
-}
-
-function stopCameraScanner() {
-  if (html5QrcodeScanner) {
-    try { html5QrcodeScanner.clear(); } catch (_) {}
-    html5QrcodeScanner = null;
-  }
-}
-
+/* ── Close modal + stop camera ── */
 function closeQrScanner() {
-  stopCameraScanner();
+  _stopCamera();
   const modal = document.getElementById('qr-scanner-modal');
   if (modal) modal.classList.remove('active');
-  // Reset upload input
-  const fileInput = document.getElementById('qr-upload-file');
-  if (fileInput) fileInput.value = '';
-  const uploadContainer = document.getElementById('qr-upload-container');
-  const readerContainer = document.getElementById('qr-reader');
-  if (uploadContainer) uploadContainer.style.display = 'none';
-  if (readerContainer) readerContainer.style.display = '';
 }
 
-function onQrScanSuccess(decodedText) {
-  closeQrScanner();
-  // Redirect to the URL embedded in the QR code
-  if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
-    window.location.href = decodedText;
-  } else if (decodedText.includes('patient_detail') || decodedText.includes('?id=')) {
-    // Relative path — navigate relative to the pages directory
-    window.location.href = decodedText;
+/* ── Tab switcher ── */
+function switchQrTab(tab) {
+  _qrMode = tab;
+  const camBtn  = document.getElementById('btn-scan-camera');
+  const upBtn   = document.getElementById('btn-upload-qr');
+  const camTab  = document.getElementById('qr-camera-tab');
+  const upTab   = document.getElementById('qr-upload-tab');
+
+  const ACTIVE  = 'background:var(--primary,#f6ab0f);color:#1b1714;';
+  const IDLE    = 'background:rgba(255,255,255,0.1);color:var(--text-main,#f8fafc);';
+
+  if (tab === 'camera') {
+    if (camBtn) camBtn.style.cssText = `flex:1;padding:10px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;${ACTIVE}`;
+    if (upBtn)  upBtn.style.cssText  = `flex:1;padding:10px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;${IDLE}`;
+    if (camTab) camTab.style.display = '';
+    if (upTab)  upTab.style.display  = 'none';
+    _startCamera();
   } else {
-    // Show raw decoded content
-    alert(`QR Code decoded:\n${decodedText}`);
+    if (upBtn)  upBtn.style.cssText  = `flex:1;padding:10px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;${ACTIVE}`;
+    if (camBtn) camBtn.style.cssText = `flex:1;padding:10px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;${IDLE}`;
+    if (camTab) camTab.style.display = 'none';
+    if (upTab)  upTab.style.display  = '';
+    _stopCamera();
+    _initUploadScanner();
   }
 }
 
-function onQrScanError(error) {
-  // Silent — scan errors during live feed are normal
+/* ── Start camera stream ── */
+async function _startCamera(deviceId) {
+  _stopCamera();
+  _qrSetStatus('Requesting camera access…');
+
+  const constraints = {
+    video: deviceId
+      ? { deviceId: { exact: deviceId }, facingMode: 'environment' }
+      : { facingMode: { ideal: 'environment' } }
+  };
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    _qrStream = stream;
+
+    const video = document.getElementById('qr-video');
+    if (!video) { _stopCamera(); return; }
+    video.srcObject = stream;
+
+    await video.play();
+    _qrSetStatus('<i class="ri-qr-scan-2-line"></i> Point camera at a patient QR code');
+
+    // Enumerate cameras and show selector if >1
+    _loadCameraList();
+
+    // Start decode loop
+    _qrScanLoop = requestAnimationFrame(_qrScanFrame);
+
+  } catch (err) {
+    console.error('Camera error:', err);
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      _qrSetStatus('⚠ Camera permission denied. Please allow camera access in your browser and retry.', true);
+    } else if (err.name === 'NotFoundError') {
+      _qrSetStatus('⚠ No camera found on this device.', true);
+    } else {
+      _qrSetStatus(`⚠ Camera error: ${err.message}`, true);
+    }
+  }
 }
+
+/* ── Stop camera stream ── */
+function _stopCamera() {
+  if (_qrScanLoop) { cancelAnimationFrame(_qrScanLoop); _qrScanLoop = null; }
+  if (_qrStream)   { _qrStream.getTracks().forEach(t => t.stop()); _qrStream = null; }
+  const video = document.getElementById('qr-video');
+  if (video) { video.srcObject = null; }
+}
+
+/* ── Enumerate cameras, populate selector ── */
+async function _loadCameraList() {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    _qrCameras = devices.filter(d => d.kind === 'videoinput');
+    const wrap   = document.getElementById('qr-camera-select-wrap');
+    const select = document.getElementById('qr-camera-select');
+    if (!wrap || !select) return;
+
+    if (_qrCameras.length > 1) {
+      select.innerHTML = _qrCameras
+        .map((d, i) => `<option value="${d.deviceId}">${d.label || `Camera ${i + 1}`}</option>`)
+        .join('');
+      wrap.style.display = '';
+      select.onchange = () => _startCamera(select.value);
+    } else {
+      wrap.style.display = 'none';
+    }
+  } catch (_) {}
+}
+
+/* ── Continuous frame decode loop ── */
+function _qrScanFrame() {
+  const video  = document.getElementById('qr-video');
+  const canvas = document.getElementById('qr-canvas');
+  if (!video || !canvas || video.readyState < 2) {
+    _qrScanLoop = requestAnimationFrame(_qrScanFrame);
+    return;
+  }
+
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+
+  if (code && code.data) {
+    _onQrDecoded(code.data);
+    return; // stop loop after success
+  }
+
+  _qrScanLoop = requestAnimationFrame(_qrScanFrame);
+}
+
+/* ── Upload tab: scan from image file ── */
+function _initUploadScanner() {
+  const fileInput = document.getElementById('qr-upload-file');
+  if (!fileInput) return;
+  fileInput.value = '';
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('qr-upload-status');
+    if (statusEl) statusEl.textContent = 'Scanning image…';
+
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById('qr-upload-canvas');
+      if (!canvas) return;
+      canvas.width  = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+      if (code && code.data) {
+        if (statusEl) statusEl.textContent = '';
+        _onQrDecoded(code.data);
+      } else {
+        if (statusEl) statusEl.innerHTML = '⚠ No QR code found in that image. Try a clearer photo.';
+      }
+    };
+    img.onerror = () => {
+      const statusEl = document.getElementById('qr-upload-status');
+      if (statusEl) statusEl.textContent = '⚠ Could not load image.';
+    };
+    img.src = URL.createObjectURL(file);
+  };
+}
+
+/* ── Success handler ── */
+function _onQrDecoded(text) {
+  closeQrScanner();
+  showToast('QR Code scanned successfully!');
+
+  if (text.startsWith('http://') || text.startsWith('https://')) {
+    setTimeout(() => { window.location.href = text; }, 600);
+  } else if (text.includes('patient_detail') || text.includes('?id=')) {
+    setTimeout(() => { window.location.href = text; }, 600);
+  } else {
+    // Unknown content — still navigate or show
+    showToast(`QR: ${text}`);
+  }
+}
+
+/* ── Status helper ── */
+function _qrSetStatus(html, isError = false) {
+  const el = document.getElementById('qr-status');
+  if (!el) return;
+  el.innerHTML = html;
+  el.style.color = isError ? '#f87171' : 'rgba(248,243,235,0.65)';
+}
+
 
 let doctorMap = null;
 

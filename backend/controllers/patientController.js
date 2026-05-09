@@ -24,29 +24,36 @@ exports.createPatient = async (req, res) => {
       created_by: req.user.id,
     });
 
-    // Check if the user login string already exists
-    let user = await User.findOne({ email });
-    if (!user) {
-      const hashed = await bcrypt.hash("Password123", 10);
-      user = await User.create({
-        name,
-        email,
-        phone,
-        aadhaar,
-        password: hashed,
-        role: "patient",
-        verified: true,
-      });
+    // Create a login account for the patient (default password: Password123)
+    // Wrapped in its own try/catch so a duplicate email or missing field
+    // never blocks the patient record from being saved.
+    try {
+      let user = await User.findOne({ email });
+      if (!user) {
+        const hashed = await bcrypt.hash("Password123", 10);
+        user = await User.create({
+          name,
+          email,
+          phone: phone || "N/A",
+          aadhaar: aadhaar || "N/A",
+          password: hashed,
+          role: "patient",
+          verified: true,
+        });
+      }
+    } catch (userErr) {
+      // Log but don't fail — patient record is saved, doctor can retry
+      console.error(
+        "Warning: Could not create user account for patient:",
+        userErr.message,
+      );
     }
 
     const qr = await generateQR(
       `http://localhost:5000/api/patients/${patient_id}`,
     );
 
-    res.json({
-      patient,
-      qr,
-    });
+    res.json({ patient, qr });
   } catch (error) {
     res.status(500).json(error);
   }

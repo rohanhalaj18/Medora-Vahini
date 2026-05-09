@@ -4,13 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Arogya - My Health Dashboard</title>
+  <title>Medora - My Health Dashboard</title>
   <link rel="stylesheet" href="../css/style.css">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   <!-- Load QRCode.js for frontend QR rendering -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- jsPDF for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 
 <body class="patient-vault-page">
@@ -20,7 +22,7 @@
     <header class="patient-vault-topbar">
       <a href="../pages/patient_dashboard.html" class="patient-vault-brand">
         <span class="patient-vault-brand-mark"><i class="ri-pulse-line"></i></span>
-        <span>Arogya Vault</span>
+        <span>Medora Vault</span>
       </a>
 
       <div class="patient-vault-userbar">
@@ -74,8 +76,14 @@
         <div class="patient-vault-records">
           <div class="patient-vault-heading">
             <h2>Medical History</h2>
-            <button type="button" class="patient-vault-export" onclick="window.print()"><i
-                class="ri-download-line"></i><span>Export History</span></button>
+            <div class="pdf-btn-group">
+              <button type="button" class="patient-vault-export patient-vault-pdf-btn" id="download-report-btn"
+                onclick="downloadHealthReport()">
+                <i class="ri-file-pdf-2-line"></i>
+                <span id="pdf-btn-label">Download Health Report</span>
+                <span id="pdf-spinner" class="pdf-spinner" style="display:none;"></span>
+              </button>
+            </div>
           </div>
 
           <div class="patient-vault-stats">
@@ -111,11 +119,14 @@
           </button>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start;">
-          <div style="background: #fff; border-radius: 20px; overflow: hidden; height: 380px; box-shadow: 0 16px 32px rgba(71,54,21,0.1);">
+          <div
+            style="background: #fff; border-radius: 20px; overflow: hidden; height: 380px; box-shadow: 0 16px 32px rgba(71,54,21,0.1);">
             <div id="patient-map" style="width: 100%; height: 100%;"></div>
           </div>
-          <div style="background: rgba(255,255,255,0.8); border-radius: 20px; padding: 20px; height: 380px; overflow-y: auto; box-shadow: 0 16px 32px rgba(71,54,21,0.08);">
-            <h3 style="font-family: Sora, sans-serif; font-size: 18px; color: #181310; margin-bottom: 16px;"><i class="ri-list-check-2" style="color:#ee9800;"></i> Nearest Centers</h3>
+          <div
+            style="background: rgba(255,255,255,0.8); border-radius: 20px; padding: 20px; height: 380px; overflow-y: auto; box-shadow: 0 16px 32px rgba(71,54,21,0.08);">
+            <h3 style="font-family: Sora, sans-serif; font-size: 18px; color: #181310; margin-bottom: 16px;"><i
+                class="ri-list-check-2" style="color:#ee9800;"></i> Nearest Centers</h3>
             <div id="patient-hospital-list" style="display:flex; flex-direction:column; gap: 12px;">
               <p style="color: #9c938b;">Allow location access to see nearby hospitals.</p>
             </div>
@@ -126,6 +137,7 @@
   </div>
 
   <script src="../js/api.js"></script>
+  <script src="../js/patient_pdf.js"></script>
   <script src="../js/patient_dashboard.js"></script>
   <script src="../js/logout.js"></script>
   <script src="../js/dashboard.js"></script>

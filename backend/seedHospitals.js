@@ -4,41 +4,41 @@ dotenv.config();
 
 const Hospital = require("./models/Hospital");
 
-const nipaniHospitals = [
+const belagaviHospitals = [
   {
-    name: "Geeta Nursing Home",
-    latitude: 16.4128,
-    longitude: 74.3800,
-    specialties: ["General Medicine", "Nursing", "Maternity"],
-    contact: "Nipani, Near Shah Udyog Bhavan, Karnataka 591237",
+    name: "KLE Dr. Prabhakar Kore Hospital",
+    latitude: 15.8821,
+    longitude: 74.5244,
+    specialties: ["Multi-Specialty", "Cardiology", "Neurology", "Emergency"],
+    contact: "Nehru Nagar, Belagavi, Karnataka 590010",
   },
   {
-    name: "Nerli Hospital",
-    latitude: 16.4141,
-    longitude: 74.3832,
-    specialties: ["General Surgery", "Orthopedics", "Family Medicine"],
-    contact: "Ashoka Nagar, Near Post Office, Nipani, Karnataka 591237",
+    name: "Lakeview Goaves Hospital",
+    latitude: 15.8398,
+    longitude: 74.5126,
+    specialties: ["General Medicine", "Pediatrics", "Orthopedics"],
+    contact: "Goaves, Belagavi, Karnataka",
   },
   {
-    name: "Akanksha Hospital",
-    latitude: 16.4115,
-    longitude: 74.3817,
-    specialties: ["Gynecology", "Pediatrics", "General Medicine"],
-    contact: "Nipani, Karnataka",
+    name: "Venugram Hospital",
+    latitude: 15.8524,
+    longitude: 74.5101,
+    specialties: ["General Surgery", "Gynecology", "Family Medicine"],
+    contact: "Tilakwadi, Belagavi, Karnataka",
   },
   {
-    name: "Lafayette Hospital",
-    latitude: 16.4155,
-    longitude: 74.3855,
-    specialties: ["Emergency Care", "Internal Medicine"],
-    contact: "Nipani, Karnataka",
+    name: "Belagavi Institute of Medical Sciences (BIMS)",
+    latitude: 15.8715,
+    longitude: 74.5205,
+    specialties: ["Trauma Care", "Internal Medicine", "Government"],
+    contact: "District Hospital Campus, Belagavi",
   },
   {
-    name: "Boodihal Cardiac & Diabetes Hospital",
-    latitude: 16.4103,
-    longitude: 74.3862,
-    specialties: ["Cardiology", "Diabetology", "Endocrinology"],
-    contact: "Near Khade Bazaar, Nipani",
+    name: "Dr. Ravi Patil Health Care",
+    latitude: 15.8617,
+    longitude: 74.5020,
+    specialties: ["Skin", "ENT", "General Practice"],
+    contact: "Camp, Belagavi, Karnataka",
   },
 ];
 
@@ -47,12 +47,12 @@ async function seed() {
     await mongoose.connect(process.env.MONGO_URI);
     console.log("Connected to MongoDB");
 
-    // Remove old entries to avoid duplicates
-    await Hospital.deleteMany({ contact: { $regex: /Nipani/i } });
-    console.log("Old Nipani hospitals cleared");
+    // Remove all old test hospitals to ensure a clean slate
+    await Hospital.deleteMany({});
+    console.log("Cleared all existing test hospitals from DB");
 
-    const inserted = await Hospital.insertMany(nipaniHospitals);
-    console.log(`✅ Inserted ${inserted.length} Nipani hospitals:`);
+    const inserted = await Hospital.insertMany(belagaviHospitals);
+    console.log(`✅ Inserted ${inserted.length} Belagavi hospitals:`);
     inserted.forEach(h => console.log(`  - ${h.name} (${h.latitude}, ${h.longitude})`));
   } catch (err) {
     console.error("Seed error:", err.message);

@@ -14,16 +14,15 @@ async function register(event) {
   }
 
   try {
-    const res = await apiRequest('/auth/register', 'POST', { name, email, phone, aadhaar, password, role });
+    await apiRequest('/auth/register', 'POST', { name, email, phone, aadhaar, password, role });
     showToast('Registration successful! Check email for OTP.');
-    
-    // Store email to verify later
     localStorage.setItem('temp_email', email);
-    
     setTimeout(() => {
       window.location.href = 'verify.html';
     }, 1500);
-  } catch (err) {}
+  } catch (err) {
+    // apiRequest already shows the toast — nothing extra needed
+  }
 }
 
 async function verifyOtp(event) {
@@ -38,38 +37,70 @@ async function verifyOtp(event) {
 
   try {
     const res = await apiRequest('/auth/verify-otp', 'POST', { email, otp });
+
+    if (!res || !res.token) {
+      showToast('Verification failed: No token received. Please try again.', true);
+      return;
+    }
+
     localStorage.setItem('token', res.token);
     localStorage.setItem('user', JSON.stringify(res.user));
     localStorage.removeItem('temp_email');
-    
+
     showToast('Verification successful! Logging in...');
     setTimeout(() => {
-      if (res.user.role === 'patient') {
+      if (res.user && res.user.role === 'patient') {
         window.location.href = '../pages/patient_dashboard.html';
       } else {
         window.location.href = '../pages/dashboard.html';
       }
     }, 1000);
-  } catch (err) {}
+  } catch (err) {
+    // apiRequest already shows the error toast
+  }
 }
 
 async function login(event) {
   event.preventDefault();
-  const email = document.getElementById('email').value;
+
+  // Clear any stale/corrupted token before attempting login
+  const existingToken = localStorage.getItem('token');
+  if (!existingToken || existingToken === 'undefined' || existingToken === 'null') {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  }
+
+  const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
+
+  if (!email || !password) {
+    showToast('Please enter email and password.', true);
+    return;
+  }
 
   try {
     const res = await apiRequest('/auth/login', 'POST', { email, password });
+
+    // Guard: make sure the response actually has a token
+    if (!res || !res.token) {
+      showToast('Login failed: Server did not return a token. Please try again.', true);
+      return;
+    }
+
     localStorage.setItem('token', res.token);
     localStorage.setItem('user', JSON.stringify(res.user));
-    
+
     showToast('Logged in successfully!');
     setTimeout(() => {
-      if (res.user.role === 'patient') {
+      if (res.user && res.user.role === 'patient') {
         window.location.href = '../pages/patient_dashboard.html';
       } else {
         window.location.href = '../pages/dashboard.html';
       }
     }, 1000);
-  } catch (err) {}
+  } catch (err) {
+    // apiRequest already calls showToast with the server error message
+    // (e.g. "User not found", "Wrong password")
+  }
 }
+

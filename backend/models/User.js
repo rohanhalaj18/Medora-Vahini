@@ -15,12 +15,14 @@ const userSchema = new mongoose.Schema(
 
     phone: {
       type: String,
-      required: true,
+      required: false,
+      default: '',
     },
 
     aadhaar: {
       type: String,
-      required: true,
+      required: false,  // optional — patients created by doctors may not have aadhaar
+      default: '',
     },
 
     password: {
